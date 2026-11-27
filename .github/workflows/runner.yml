@@ -1,0 +1,34 @@
+name: artemis-runner
+on:
+  workflow_dispatch: {}        # on demand only (Actions tab > Run workflow, or the bot later). No cron: no cost surprise.
+concurrency:
+  group: artemis-runner
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARTEMIS_URL: ${{ secrets.ARTEMIS_URL }}
+      RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+      RUNNER_MINUTES: "14"
+    steps:
+      - name: not configured yet
+        if: ${{ env.ARTEMIS_URL == '' || env.RUNNER_SECRET == '' }}
+        run: echo "ARTEMIS_URL / RUNNER_SECRET secrets are not set; nothing to do."
+      - uses: actions/checkout@v4
+        if: ${{ env.ARTEMIS_URL != '' && env.RUNNER_SECRET != '' }}
+      - uses: actions/setup-python@v5
+        if: ${{ env.ARTEMIS_URL != '' && env.RUNNER_SECRET != '' }}
+        with:
+          python-version: "3.11"
+      - name: install
+        if: ${{ env.ARTEMIS_URL != '' && env.RUNNER_SECRET != '' }}
+        run: |
+          pip install playwright==1.47.0 httpx
+          python -m playwright install --with-deps chromium
+      - name: poll the bot for jobs
+        if: ${{ env.ARTEMIS_URL != '' && env.RUNNER_SECRET != '' }}
+        run: python -m artemis_runner
